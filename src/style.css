@@ -1232,3 +1232,29 @@ form .published {
     padding: 8px 12px;
   }
 }
+@media (max-width: 370px) {
+  .filter > .outline span {
+    display: none;
+  }
+  .filter > .outline {
+    padding-inline: 9px;
+    gap: 4px;
+  }
+  .feature h1 {
+    max-width: 100%;
+    font-size: clamp(25px, 8.6vw, 32px);
+  }
+  .feature {
+    padding: 16px;
+  }
+  .metadata {
+    max-width: 100%;
+  }
+  .tabs {
+    gap: 0 14px;
+  }
+  .search {
+    gap: 5px;
+    padding: 0 7px;
+  }
+}

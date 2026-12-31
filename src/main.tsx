@@ -84,7 +84,7 @@ function Type({ r }: { r: Release }) {
 }
 function Countdown({ seconds }: { seconds: number }) {
   return (
-    <div className="countdown" aria-label="Time until release">
+    <div role="timer" className="countdown" aria-label="Time until release">
       {[
         Math.floor(seconds / 86400),
         Math.floor(seconds / 3600) % 24,
@@ -383,11 +383,14 @@ function App() {
             <div ref={filterPanel} className="filter">
               <button
                 className="outline"
+                aria-label={active ? "Filters " + active : "Filters"}
+                title="Filter by format and status"
                 aria-expanded={filters}
                 onClick={() => showFilters(!filters)}
               >
                 <SlidersHorizontal />
-                Filters {active || ""}
+                <span>Filters</span>
+                {active || ""}
               </button>
               {filters && (
                 <div className="menu">
