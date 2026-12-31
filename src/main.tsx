@@ -44,7 +44,9 @@ const fmt = (ms: number, options: Intl.DateTimeFormatOptions) =>
   new Date(ms).toLocaleDateString("en-US", options);
 const day = (t: number) =>
   fmt(t, { month: "short", day: "numeric", year: "numeric" });
-const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const zone = Intl.DateTimeFormat()
+  .resolvedOptions()
+  .timeZone.replace("Asia/Calcutta", "Asia/Kolkata");
 const nowMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 function artStyle(art: number) {
   if (!art)
@@ -180,6 +182,7 @@ function App() {
     next = up[0],
     list = select(items, now, mode, format, stage, query);
   const clear = () => {
+    focusFirst("All", "", "", "");
     setMode("All");
     setFormat("");
     setStage("");
@@ -219,10 +222,14 @@ function App() {
     (_, i) =>
       new Date(month.getFullYear(), month.getMonth(), i + 1 - monthStart),
   );
+  function focusFirst(m = mode, f = format, t = stage, q = query) {
+    if (!calendar) return;
+    const first = select(items, now, m, f, t, q)[0];
+    if (first) setMonth(nowMonth(new Date(first.when)));
+  }
   function view(c: boolean) {
     showCalendar(c);
-    clear();
-    setMonth(nowMonth(new Date(next?.when ?? now)));
+    setMonth(nowMonth(new Date(list[0]?.when ?? now)));
     window.scrollTo(0, 0);
   }
   const empty = (
@@ -241,13 +248,15 @@ function App() {
           <Cover art={r.art} />
           <span>
             <strong>{r.title}</strong>
-            <small>{r.by}</small>
+            <small>
+              {r.by}
+              <span className="phoneformat"> · {r.type}</span>
+            </small>
           </span>
         </span>
         <Type r={r} />
         <span className="date">
-          {day(r.when)}
-          <small>{timeKey(new Date(r.when))}</small>
+          {day(r.when)} <small>{timeKey(new Date(r.when))}</small>
         </span>
         <span
           className="progress"
@@ -317,8 +326,12 @@ function App() {
               <h1>{next.title}</h1>
               <div className="metadata">
                 <Type r={next} />
-                <em /> {next.by}
-                <em /> {day(next.when)} · {timeKey(new Date(next.when))}
+                <em />
+                <span>{next.by}</span>
+                <em />
+                <span className="slot">
+                  {day(next.when)} · {timeKey(new Date(next.when))}
+                </span>
               </div>
               <button className="open" onClick={() => open({ r: next })}>
                 View release <ArrowUpRight />
@@ -340,7 +353,10 @@ function App() {
                 placeholder="Search releases"
                 aria-label="Search releases or creators"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  focusFirst(mode, format, stage, e.target.value);
+                }}
               />
               {query ? (
                 <button aria-label="Clear search" onClick={() => setQuery("")}>
@@ -365,7 +381,10 @@ function App() {
                     Format
                     <select
                       value={format}
-                      onChange={(e) => setFormat(e.target.value)}
+                      onChange={(e) => {
+                        setFormat(e.target.value);
+                        focusFirst(mode, e.target.value);
+                      }}
                     >
                       <option value="">All formats</option>
                       <option>Film</option>
@@ -376,7 +395,10 @@ function App() {
                     Status
                     <select
                       value={stage}
-                      onChange={(e) => setStage(e.target.value)}
+                      onChange={(e) => {
+                        setStage(e.target.value);
+                        focusFirst(mode, format, e.target.value);
+                      }}
                     >
                       <option value="">All statuses</option>
                       {states.map((s) => (
@@ -412,7 +434,10 @@ function App() {
             <button
               key={s}
               aria-pressed={s === mode}
-              onClick={() => setMode(s)}
+              onClick={() => {
+                setMode(s);
+                focusFirst(s);
+              }}
             >
               {s}
               <span>{[all.length, up.length, all.length - up.length][i]}</span>
@@ -531,7 +556,7 @@ function App() {
           save={(r) => {
             setItems([r, ...items.filter((x) => x.id !== r.id)]);
             open(null);
-            clear();
+            if (panel.newItem) clear();
             if (calendar) setMonth(nowMonth(new Date(r.when)));
             notify(panel.newItem ? "Release added" : "Changes saved");
             undo(null);
@@ -619,7 +644,7 @@ function Editor({
         close();
       }}
       onClick={(e) => {
-        if (e.target === dialog.current) close();
+        if (e.target === dialog.current && !editing && !changed) close();
       }}
     >
       <form

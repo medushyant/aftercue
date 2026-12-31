@@ -182,7 +182,8 @@ export function select(
     )
     .sort((a, b) => {
       const past = a.when <= now;
-      if (past !== b.when <= now) return past ? 1 : -1;
+      const bPast = b.when <= now;
+      if (past !== bPast) return past ? 1 : -1;
       return past ? b.when - a.when : a.when - b.when;
     });
 }

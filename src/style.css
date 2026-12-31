@@ -1095,3 +1095,34 @@ input[type="checkbox"] {
     transition: none !important;
   }
 }
+.title:first-child {
+  margin-top: 32px;
+}
+.phoneformat {
+  display: none;
+}
+@media (max-width: 720px) {
+  .metadata .slot {
+    flex-basis: 100%;
+  }
+  .metadata {
+    max-width: 90%;
+  }
+  .phoneformat {
+    display: inline;
+  }
+}
+@media (min-width: 371px) and (max-width: 720px) {
+  .feature {
+    padding-bottom: 72px;
+  }
+  .open {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    margin: 0;
+  }
+  .featureText {
+    position: static;
+  }
+}
