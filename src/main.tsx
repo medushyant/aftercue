@@ -145,7 +145,11 @@ function App() {
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     function keys(e: KeyboardEvent) {
-      if (e.key === "Escape") showFilters(false);
+      if (e.key === "Escape") {
+        if (filterPanel.current?.contains(document.activeElement))
+          filterPanel.current.querySelector("button")?.focus();
+        showFilters(false);
+      }
       if (
         !document.querySelector("dialog") &&
         document.activeElement !== search.current &&
@@ -169,7 +173,7 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    if (notice) {
+    if (notice && !deleted) {
       const id = setTimeout(() => {
         notify("");
         undo(null);
@@ -177,9 +181,9 @@ function App() {
       return () => clearTimeout(id);
     }
   }, [notice, deleted]);
-  const all = select(items, now, "All", "", "", ""),
+  const all = select(items, now, "All", format, stage, query),
     up = all.filter((r) => r.when > now),
-    next = up[0],
+    next = select(items, now, "Upcoming", "", "", "")[0],
     list = select(items, now, mode, format, stage, query);
   const clear = () => {
     focusFirst("All", "", "", "");
@@ -343,10 +347,13 @@ function App() {
         <div className="title">
           <h2>
             {calendar ? "Calendar" : "Releases"}
-            <span>{list.length}</span>
+            <span aria-live="polite" aria-atomic="true">
+              {list.length}
+              <span className="sr"> matching releases</span>
+            </span>
           </h2>
           <div className="actions">
-            <label className="search">
+            <div className="search">
               <Search />
               <input
                 ref={search}
@@ -359,13 +366,20 @@ function App() {
                 }}
               />
               {query ? (
-                <button aria-label="Clear search" onClick={() => setQuery("")}>
+                <button
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setQuery("");
+                    focusFirst(mode, format, stage, "");
+                    search.current?.focus();
+                  }}
+                >
                   <X />
                 </button>
               ) : (
                 <kbd>/</kbd>
               )}
-            </label>
+            </div>
             <div ref={filterPanel} className="filter">
               <button
                 className="outline"
@@ -410,7 +424,10 @@ function App() {
                     <button onClick={clear}>Reset</button>
                     <button
                       className="primary"
-                      onClick={() => showFilters(false)}
+                      onClick={() => {
+                        showFilters(false);
+                        filterPanel.current?.querySelector("button")?.focus();
+                      }}
                     >
                       Done
                     </button>
@@ -444,7 +461,15 @@ function App() {
             </button>
           ))}
           {active > 0 && (
-            <button className="reset" onClick={clear}>
+            <button
+              className="reset"
+              aria-label="Clear format and status"
+              onClick={() => {
+                setStage("");
+                setFormat("");
+                focusFirst(mode, "", "");
+              }}
+            >
               {[format, stage].filter(Boolean).join(" · ")} <X />
             </button>
           )}
@@ -584,6 +609,17 @@ function App() {
               Undo
             </button>
           )}
+          {deleted && (
+            <button
+              aria-label="Dismiss"
+              onClick={() => {
+                undo(null);
+                notify("");
+              }}
+            >
+              <X />
+            </button>
+          )}
         </div>
       )}
     </>
@@ -610,10 +646,17 @@ function Editor({
     [confirm, ask] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
+    const previous = document.activeElement;
     dialog.current?.showModal();
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = "";
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true });
+      else
+        document
+          .querySelector<HTMLButtonElement>("header .primary")
+          ?.focus({ preventScroll: true });
     };
   }, []);
   const d = new Date(r.when),
@@ -630,6 +673,7 @@ function Editor({
   const clash = items.find(
     (x) => x.id !== r.id && Math.abs(x.when - when) < 3600000,
   );
+  const checklists = useRef<Record<string, string[]>>({});
   const patch = (change: Partial<Release>) => {
     set({ ...r, ...change });
     copied("Copy handoff");
@@ -638,7 +682,13 @@ function Editor({
   return (
     <dialog
       ref={dialog}
-      aria-label="Release details"
+      aria-label={
+        panel.newItem
+          ? "New release"
+          : editing
+            ? "Edit release"
+            : "Release details"
+      }
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -650,7 +700,7 @@ function Editor({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (valid)
+          if (valid && !confirm)
             save({
               ...r,
               when,
@@ -709,20 +759,23 @@ function Editor({
               Format
               <select
                 value={r.type}
-                onChange={(e) =>
+                onChange={(e) => {
+                  checklists.current[r.type] = r.done;
                   patch({
                     type: e.target.value as Release["type"],
-                    done: [],
-                    live: false,
-                  })
-                }
+                    done: checklists.current[e.target.value] ?? [],
+                  });
+                }}
               >
                 <option>Film</option>
                 <option>Music</option>
               </select>
             </label>
             {panel.r.type !== r.type && panel.r.done.length > 0 && (
-              <small>Switching format resets the checklist.</small>
+              <small>
+                Each format has its own checklist. Switch back before saving to
+                restore your checks.
+              </small>
             )}
             <div className="split">
               <label>
@@ -744,9 +797,15 @@ function Editor({
                 />
               </label>
             </div>
-            <small>
+            <small role="status" className={clash ? "clash" : ""}>
               {zone} {clash && " · Within an hour of " + clash.title}
             </small>
+            {when <= now && !r.live && (
+              <small className="clash">
+                This time has passed. Confirm publication below or save as
+                overdue.
+              </small>
+            )}
             <label>Artwork</label>
             <div className="gallery">
               {Array.from({ length: 10 }, (_, i) => (
@@ -848,7 +907,8 @@ function Editor({
           <textarea readOnly value={handoff(r, now)} />
         )}
         <div className="foot">
-          {!panel.newItem && (
+          {confirm && <strong>Delete?</strong>}
+          {!panel.newItem && !confirm && (
             <button
               type="button"
               aria-label="Delete release"

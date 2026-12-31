@@ -1126,3 +1126,109 @@ input[type="checkbox"] {
     position: static;
   }
 }
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.search button,
+.toast button {
+  min-width: 30px;
+  min-height: 32px;
+}
+.toast {
+  width: max-content;
+  max-width: 96vw;
+}
+.toast svg {
+  flex-shrink: 0;
+}
+.clash {
+  color: #ffca84;
+  overflow-wrap: anywhere;
+}
+.event strong {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.event:focus-visible,
+.row:focus-visible {
+  outline-offset: -2px;
+}
+.gallery button:focus-visible {
+  box-shadow:
+    0 0 0 3px #19171f,
+    0 0 0 6px white;
+  outline: none;
+  border-radius: 8px;
+}
+dialog {
+  scroll-padding-block: 16px 88px;
+}
+.foot {
+  position: sticky;
+  bottom: 0;
+  background: #1b1b21;
+  box-shadow: 0 24px 0 2px #1b1b21;
+  padding-bottom: 12px;
+  margin-bottom: -12px;
+  flex-wrap: wrap;
+}
+.foot strong {
+  font-size: 13px;
+  color: #ffaaa3;
+  margin-right: auto;
+}
+.checks label,
+form .published {
+  min-height: 42px;
+}
+@media (max-width: 720px) {
+  .grid button:first-child {
+    width: 32px;
+    height: 32px;
+  }
+  .event {
+    min-height: 32px;
+  }
+  .foot,
+  .utils {
+    gap: 6px;
+  }
+  form input:not([type="checkbox"]),
+  select,
+  textarea,
+  .search input {
+    font-size: 16px;
+  }
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .search input::placeholder {
+    font-size: 13px;
+  }
+  .primary,
+  .outline,
+  .open,
+  .utils button,
+  .foot button,
+  .checks label,
+  .published {
+    min-height: 44px;
+  }
+  .search {
+    min-height: 44px;
+  }
+  .foot button:not(.primary) {
+    padding: 5px;
+  }
+  .toast {
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+}
